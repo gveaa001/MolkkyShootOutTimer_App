@@ -45,7 +45,7 @@ export default function Ajastin({
   }, [resetLaskuri, alkuaika]);
 
   const kaynnistaAjastin = () => {
-    if (lukittu || onKaynnissa) return;
+    if (lukittu) return;
     setOnKaynnissa(true);
 
     piippausAani.current?.load();
@@ -61,22 +61,19 @@ export default function Ajastin({
 
             if (piippausAani.current) {
               piippausAani.current.currentTime = 0;
-              piippausAani.current.play();
-            }
+              piippausAani.current.play();}
           }
         }
 
 
         if (edellinenAika <= 0.1) {
           if (intervalliId.current) {
-            clearInterval(intervalliId.current);
-          }
+            clearInterval(intervalliId.current);  }
           setOnKaynnissa(false);
 
           if (loppuAani.current) {
             loppuAani.current.currentTime = 0;
-            loppuAani.current.play();
-          }
+            loppuAani.current.play(); }
 
           return 0;
         }

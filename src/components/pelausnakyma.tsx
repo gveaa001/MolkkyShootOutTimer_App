@@ -69,8 +69,7 @@ function Pelausnakyma() {
         onHeitotLoppu2={() => setHeitotLoppu2(true)}
         onHeitotAuki1={() => setHeitotLoppu1(false)}
         onHeitotAuki2={() => setHeitotLoppu2(false)}
-        onResetKaikki={nollaaKaikki}
-      />
+        onResetKaikki={nollaaKaikki}/>
 
       <button className="nappivalkoinen" onClick={palaaAsetuksiin}>
         Palaa asetuksiin

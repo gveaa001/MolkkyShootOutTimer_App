@@ -138,7 +138,6 @@ export default function Pisteenlasku({
       <div className="pisteytys-merkkausrivi">
         <input
           type="number"
-          className="score-input"
           placeholder="Merkitse pistemäärä..."
           value={syote}
           onChange={(e) => setSyote(e.target.value)}
