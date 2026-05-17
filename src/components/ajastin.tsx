@@ -55,7 +55,7 @@ export default function Ajastin({
       setJaljellaOlevaAika((edellinenAika) => {
         const kokonaisetSekunnit = Math.ceil(edellinenAika);
 
-        if (kokonaisetSekunnit <= 5 && kokonaisetSekunnit > 0) {
+        if (kokonaisetSekunnit <= 10 && kokonaisetSekunnit > 0) {
           if (viimePiippausSekunti.current !== kokonaisetSekunnit) {
             viimePiippausSekunti.current = kokonaisetSekunnit;
 
