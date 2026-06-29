@@ -14,3 +14,16 @@ createRoot(document.getElementById('root')!).render(
     </HashRouter>
   </StrictMode>,
 );
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker
+      .register("/sw.js")
+      .then((registration) => {
+        console.log("Service worker rekisteröity:", registration.scope);
+      })
+      .catch((error) => {
+        console.error("Service workerin rekisteröinti epäonnistui:", error);
+      });
+  });
+}

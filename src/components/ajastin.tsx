@@ -19,62 +19,108 @@ export default function Ajastin({
   const [jaljellaOlevaAika, setJaljellaOlevaAika] = useState(alkuaika);
   const [onKaynnissa, setOnKaynnissa] = useState(false);
 
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const countdownIntervalId = useRef<number | null>(null);
+
   const intervalliId = useRef<number | null>(null);
 
+  const alkulaskuAani = useRef<HTMLAudioElement | null>(null);
   const piippausAani = useRef<HTMLAudioElement | null>(null);
   const loppuAani = useRef<HTMLAudioElement | null>(null);
+  const startAani = useRef<HTMLAudioElement | null>(null);
 
   const viimePiippausSekunti = useRef<number | null>(null);
 
+  // Tallennetaan aika ennen Aloita-napin painamista
+  const ennenAloitustaAika = useRef<number>(alkuaika);
+
   useEffect(() => {
+    alkulaskuAani.current = new Audio("/sounds/alkulasku.mp3");
     piippausAani.current = new Audio("/sounds/piippaus.mp3");
     loppuAani.current = new Audio("/sounds/aikaloppu.mp3");
+    startAani.current = new Audio("/sounds/laskentastart.mp3");
   }, []);
 
   useEffect(() => {
     setJaljellaOlevaAika(alkuaika);
+    ennenAloitustaAika.current = alkuaika;
   }, [alkuaika]);
 
   useEffect(() => {
-    if (intervalliId.current) {
-      clearInterval(intervalliId.current);
-    }
+    if (intervalliId.current) clearInterval(intervalliId.current);
+    if (countdownIntervalId.current) clearInterval(countdownIntervalId.current);
+
     setJaljellaOlevaAika(Number(alkuaika));
+    ennenAloitustaAika.current = Number(alkuaika);
+
     setOnKaynnissa(false);
     viimePiippausSekunti.current = null;
+    setCountdown(null);
   }, [resetLaskuri, alkuaika]);
 
-  const kaynnistaAjastin = () => {
-    if (lukittu) return;
-    setOnKaynnissa(true);
+  const aloitaCountdown = () => {
+  if (lukittu) return;
 
-    piippausAani.current?.load();
-    loppuAani.current?.load();
+  ennenAloitustaAika.current = jaljellaOlevaAika;
+
+  // 🔥 Näytetään 3 ja soitetaan alkulasku heti
+  setCountdown(3);
+  alkulaskuAani.current?.play();
+
+  let vaihe = 3;
+
+  countdownIntervalId.current = window.setInterval(() => {
+
+    if (vaihe > 1) {
+      vaihe -= 1;
+      setCountdown(vaihe);
+
+      // 🔥 Soi 2 ja 1 kohdalla
+      alkulaskuAani.current?.play();
+    }
+
+    else if (vaihe === 1) {
+
+      // 🔥 Soitetaan start-ääni (EI enää alkulaskua tässä)
+      startAani.current?.play();
+
+      // 🔥 Aika alkaa heti
+      kaynnistaAjastin();
+
+      // Poistetaan countdown nopeasti
+      setTimeout(() => {
+        setCountdown(null);
+      }, 50);
+
+      vaihe = 0;
+
+      clearInterval(countdownIntervalId.current!);
+      countdownIntervalId.current = null;
+    }
+
+  }, 1000);
+};
+
+
+  const kaynnistaAjastin = () => {
+    setOnKaynnissa(true);
 
     intervalliId.current = window.setInterval(() => {
       setJaljellaOlevaAika((edellinenAika) => {
         const kokonaisetSekunnit = Math.ceil(edellinenAika);
 
+        // 🔥 Loppulaskenta (10 sekunnista alaspäin)
         if (kokonaisetSekunnit <= 10 && kokonaisetSekunnit > 0) {
           if (viimePiippausSekunti.current !== kokonaisetSekunnit) {
             viimePiippausSekunti.current = kokonaisetSekunnit;
-
-            if (piippausAani.current) {
-              piippausAani.current.currentTime = 0;
-              piippausAani.current.play();}
+            piippausAani.current?.play();
           }
         }
 
-
         if (edellinenAika <= 0.1) {
-          if (intervalliId.current) {
-            clearInterval(intervalliId.current);  }
+          clearInterval(intervalliId.current!);
           setOnKaynnissa(false);
-
-          if (loppuAani.current) {
-            loppuAani.current.currentTime = 0;
-            loppuAani.current.play(); }
-
+          loppuAani.current?.play();
           return 0;
         }
 
@@ -86,23 +132,39 @@ export default function Ajastin({
   const pysaytaAjastin = () => {
     if (intervalliId.current) {
       clearInterval(intervalliId.current);
+      intervalliId.current = null;
     }
+
+    // Countdownin aikana → palautetaan aika ennen aloitusta
+    if (countdown !== null) {
+      if (countdownIntervalId.current) {
+        clearInterval(countdownIntervalId.current);
+        countdownIntervalId.current = null;
+      }
+
+      setCountdown(null);
+      setOnKaynnissa(false);
+      setJaljellaOlevaAika(ennenAloitustaAika.current);
+      viimePiippausSekunti.current = null;
+      return;
+    }
+
+    // Ajastimen käydessä → pysäytetään mutta ei palauteta aikaa
     setOnKaynnissa(false);
   };
 
   const vaihdaAjastimenTila = () => {
-    if (onKaynnissa) {
+    if (onKaynnissa || countdown !== null) {
       pysaytaAjastin();
     } else {
-      kaynnistaAjastin();
+      aloitaCountdown();
     }
   };
 
   useEffect(() => {
     return () => {
-      if (intervalliId.current) {
-        clearInterval(intervalliId.current);
-      }
+      if (intervalliId.current) clearInterval(intervalliId.current);
+      if (countdownIntervalId.current) clearInterval(countdownIntervalId.current);
     };
   }, []);
 
@@ -124,7 +186,9 @@ export default function Ajastin({
         </div>
       )}
 
-      <div className="ajastinnakyy">{jaljellaOlevaAika.toFixed(2)} s</div>
+      <div className="ajastinnakyy">
+        {countdown !== null ? countdown : `${jaljellaOlevaAika.toFixed(2)} s`}
+      </div>
 
       <button
         className={`ajastinnappi ${
@@ -133,7 +197,7 @@ export default function Ajastin({
         onClick={vaihdaAjastimenTila}
         disabled={lukittu}
       >
-        {onKaynnissa ? "Lopeta" : "Aloita"}
+        {onKaynnissa || countdown !== null ? "Lopeta" : "Aloita"}
       </button>
     </>
   );
